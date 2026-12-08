@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="zh-CN" data-display="fullscreen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>游戏整备体检</title>
+<style>
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --bg2: var(--color-background-secondary, #f4f5f7);
+  --bg3: var(--color-background-tertiary, #e9ebef);
+  --text: var(--color-text-primary, #16181d);
+  --muted: var(--color-text-secondary, #5f6672);
+  --faint: var(--color-text-tertiary, #8a909b);
+  --border: var(--color-border-primary, #e2e5ea);
+  --ring: var(--color-ring-primary, #3a6fd8);
+  --ok: var(--color-text-success, #1f8a4c);
+  --ok-bg: rgba(31, 138, 76, 0.12);
+  --danger: var(--color-text-danger, #c0392b);
+  --danger-bg: rgba(192, 57, 43, 0.12);
+  --warn: #b86e00;
+  --warn-bg: rgba(230, 145, 0, 0.14);
+  --accent: #3a6fd8;
+  --accent-text: #ffffff;
+  --radius: var(--border-radius-md, 8px);
+  --radius-lg: var(--border-radius-lg, 12px);
+  --font: var(--font-sans, system-ui, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif);
+  --sm: var(--font-text-sm-size, 13px);
+  --md: var(--font-text-md-size, 14px);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--color-background-primary, #16181d);
+  --bg2: var(--color-background-secondary, #1f2228);
+  --bg3: var(--color-background-tertiary, #2a2e36);
+  --text: var(--color-text-primary, #eceef2);
+  --muted: var(--color-text-secondary, #a4abb6);
+  --faint: var(--color-text-tertiary, #7b828d);
+  --border: var(--color-border-primary, #30343c);
+  --ring: var(--color-ring-primary, #7aa2ff);
+  --ok: var(--color-text-success, #5fd08f);
+  --ok-bg: rgba(95, 208, 143, 0.14);
+  --danger: var(--color-text-danger, #ff7a6b);
+  --danger-bg: rgba(255, 122, 107, 0.15);
+  --warn: #f4b740;
+  --warn-bg: rgba(244, 183, 64, 0.15);
+  --accent: #5b8def;
+  --accent-text: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: var(--md)/1.5 var(--font); }
+body { padding: 16px 18px 22px; max-width: 960px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px;
+}
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-size: 17px; font-weight: 600; margin: 0; }
+.ver { color: var(--faint); font-size: 12px; }
+.spacer { flex: 1; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--bg2); color: var(--muted);
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.off { background: var(--danger-bg); color: var(--danger); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.btn {
+  border: 1px solid var(--border); background: var(--bg);
+  padding: 5px 12px; border-radius: var(--radius); cursor: pointer; font-size: var(--sm);
+  transition: background 0.12s ease; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--bg2); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary {
+  background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+.btn.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; font-weight: 600; }
+.btn.sm { padding: 3px 9px; font-size: 12px; }
+.guide-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 10px 14px; margin-bottom: 12px;
+}
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-title { font-size: 13px; font-weight: 600; }
+.guide-toggle {
+  border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  padding: 2px 9px; border-radius: 999px; font-size: 12px; cursor: pointer;
+}
+.guide-toggle:hover { background: var(--bg3); color: var(--text); }
+.guide-steps {
+  margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px;
+  font-size: var(--sm); color: var(--muted); line-height: 1.5;
+}
+.guide-steps li strong { color: var(--text); }
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(192, 57, 43, 0.35);
+  border-radius: var(--radius-lg); padding: 10px 14px; margin-bottom: 12px; font-size: var(--sm);
+}
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 10px 12px;
+}
+.stat-label { font-size: 12px; color: var(--muted); }
+.stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat-val.sm { font-size: 13px; font-weight: 600; line-height: 1.5; word-break: break-word; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab {
+  border: 1px solid var(--border); background: var(--bg2); color: var(--muted);
+  padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: var(--sm);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.tab[aria-selected="true"] {
+  background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600;
+}
+.panel {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.panel-title { font-weight: 600; font-size: var(--md); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.card-item {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 9px 12px; display: flex; flex-direction: column; gap: 5px;
+}
+.card-item.critical { border-color: var(--danger); background: var(--danger-bg); }
+.card-item.warning { border-color: var(--warn); background: var(--warn-bg); }
+.item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.item-title { font-weight: 600; font-size: var(--sm); }
+.item-meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+.tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tag {
+  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+  background: var(--bg3); color: var(--muted);
+}
+.tag.ok { background: var(--ok-bg); color: var(--ok); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.err { background: var(--danger-bg); color: var(--danger); }
+.mixer-row {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.mixer-name { min-width: 150px; flex: 1; font-size: var(--sm); font-weight: 600; word-break: break-all; }
+.mixer-slider { flex: 2; min-width: 140px; accent-color: var(--accent); cursor: pointer; }
+.mixer-pct { min-width: 44px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.select {
+  border: 1px solid var(--border); background: var(--bg);
+  border-radius: var(--radius); padding: 4px 8px; font-size: var(--sm);
+}
+.empty {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  color: var(--muted); font-size: var(--sm); padding: 20px 14px; text-align: center;
+}
+.toast { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 18px; }
+.toast.error { color: var(--danger); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="i18n-en" type="application/json">{{EN_MESSAGES}}</script>
+<script>
+"use strict";
+(function () {
+  var VERSION = "{{VERSION}}";
+  var PROTOCOL = "2026-01-26";
+  var EN_MESSAGES = {};
+  try {
+    EN_MESSAGES = JSON.parse(document.getElementById("i18n-en").textContent || "{}");
+  } catch (_) {}
+
+  var lang = "zh";
+  function t(key) {
+    if (lang === "en" && EN_MESSAGES[key]) return EN_MESSAGES[key];
+    return key;
+  }
+
+  var nextId = 1;
+  var pending = {};
+  function sendMsg(msg) { window.parent.postMessage(msg, "*"); }
+  function request(method, params, timeoutMs) {
+    var id = nextId++;
+    sendMsg({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (resolve, reject) {
+      pending[id] = { resolve: resolve, reject: reject };
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error("timeout: " + method)); }
+      }, timeoutMs || 15000);
+    });
+  }
+  function notify(method, params) { sendMsg({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function respond(id, result) { sendMsg({ jsonrpc: "2.0", id: id, result: result }); }
+
+  var handlers = {};
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.reject(new Error(m.error.message || "error"));
+      else p.resolve(m.result);
+      return;
+    }
+    if (typeof m.method !== "string") return;
+    var handler = handlers[m.method];
+    var result = handler ? handler(m.params || {}) : undefined;
+    if (m.id !== undefined) {
+      if (handler || m.method === "ping") respond(m.id, result || {});
+      else sendMsg({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  function resultText(result) {
+    var block = (result && result.content || []).filter(function (c) { return c.type === "text"; })[0];
+    return block ? String(block.text) : "";
+  }
+  function callTool(name, args) {
+    return request("tools/call", { name: name, arguments: args || {} }).then(function (result) {
+      if (result && result.isError) throw new Error(resultText(result) || "tool error");
+      return result;
+    });
+  }
+
+  var context = {};
+  function applyContext(patch) {
+    if (!patch) return;
+    for (var k in patch) context[k] = patch[k];
+    var html = document.documentElement;
+    if (patch.theme === "dark" || patch.theme === "light") {
+      html.dataset.theme = patch.theme;
+      html.style.colorScheme = patch.theme;
+    }
+    var vars = patch.styles && patch.styles.variables;
+    if (vars) for (var name in vars) if (vars[name]) html.style.setProperty(name, vars[name]);
+    if (patch.locale) {
+      lang = /^en\b/i.test(patch.locale) ? "en" : "zh";
+      html.lang = lang === "en" ? "en" : "zh-CN";
+    }
+    if (patch.displayMode) html.dataset.display = patch.displayMode;
+  }
+
+  var lastW = 0, lastH = 0, scheduled = false;
+  function reportSize() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () {
+      scheduled = false;
+      var html = document.documentElement;
+      var saved = html.style.height;
+      html.style.height = "max-content";
+      var h = Math.ceil(html.getBoundingClientRect().height);
+      html.style.height = saved;
+      var w = Math.ceil(window.innerWidth);
+      if (w !== lastW || h !== lastH) {
+        lastW = w; lastH = h;
+        notify("ui/notifications/size-changed", { width: w, height: h });
+      }
+    });
+  }
+
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    if (props) for (var k in props) {
+      if (k === "text") node.textContent = props[k];
+      else if (k === "class") node.className = props[k];
+      else if (k === "value") node.value = props[k];
+      else if (k === "checked") node.checked = Boolean(props[k]);
+      else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), props[k]);
+      else if (props[k] !== null && props[k] !== undefined) node.setAttribute(k, props[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  var ui = {
+    tab: "inspect",
+    inspect: null,
+    focusData: { enabled: true, events: [], hijacks: [] },
+    crashData: { hours: 24, count: 0, events: [] },
+    crashHours: 24,
+    guideOpen: true,
+    guideToggled: false,
+    confirmRefreshPreview: null,
+    draggingPid: null,
+    busy: "",
+    toast: "",
+    toastErr: false,
+    lastStructuralSnapshot: "",
+    isRendering: false,
+    isPolling: false,
+    pollTimer: null
+  };
+
+  var root = document.getElementById("app");
+
+  function isEditingField() {
+    if (ui.draggingPid !== null) return true;
+    var active = document.activeElement;
+    if (!active || !root.contains(active)) return false;
+    return active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT";
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    var pad = function (n) { return n < 10 ? "0" + n : String(n); };
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+
+  function formatHz(d) {
+    if (!d || !d.currentRefreshHz) return "—";
+    var max = d.maxRefreshHz || d.currentRefreshHz;
+    return d.currentRefreshHz + " / " + max + " Hz";
+  }
+
+  function formatPower(p) {
+    if (!p) return "—";
+    var ac = p.onAcPower ? t("已接电源") : t("电池供电");
+    if (p.batteryPercent !== null && p.batteryPercent !== undefined) {
+      return ac + " · " + p.batteryPercent + "%";
+    }
+    return ac;
+  }
+
+  function formatPing(n) {
+    if (!n || n.gatewayPingMs === null || n.gatewayPingMs === undefined) return "—";
+    return n.gatewayPingMs + " ms (" + (n.packetLossPercent || 0) + "% loss)";
+  }
+
+  function buildStructuralSnapshot() {
+    var d = ui.inspect || {};
+    var issues = Array.isArray(d.issues) ? d.issues : [];
+    var au = d.audio || {};
+    var renders = Array.isArray(au.renderDevices) ? au.renderDevices : [];
+    var captures = Array.isArray(au.captureDevices) ? au.captureDevices : [];
+    var sessions = Array.isArray(au.appSessions) ? au.appSessions : [];
+    var procs = Array.isArray(d.topProcesses) ? d.topProcesses : [];
+    var fEvents = Array.isArray(ui.focusData.events) ? ui.focusData.events : [];
+    var fHijacks = Array.isArray(ui.focusData.hijacks) ? ui.focusData.hijacks : [];
+    var cEvents = Array.isArray(ui.crashData.events) ? ui.crashData.events : [];
+
+    return JSON.stringify({
+      lang: lang,
+      tab: ui.tab,
+      guideOpen: ui.guideOpen,
+      busy: ui.busy,
+      toast: ui.toast,
+      toastErr: ui.toastErr,
+      hasInspect: Boolean(ui.inspect),
+      confirmRefresh: Boolean(ui.confirmRefreshPreview),
+      hasGpu: Boolean(d.gpu),
+      issueKeys: issues.map(function (i) { return i.code + ":" + i.severity + ":" + i.summary; }),
+      renderKeys: renders.map(function (r) { return r.id + ":" + r.isDefaultConsole + ":" + r.isDefaultComms; }),
+      captureKeys: captures.map(function (c) { return c.id + ":" + c.isDefaultConsole + ":" + c.isDefaultComms; }),
+      sessionPids: sessions.map(function (s) { return s.pid + ":" + s.muted; }),
+      procPids: procs.map(function (p) { return p.pid; }),
+      focusEnabled: Boolean(ui.focusData.enabled),
+      hijackKeys: fHijacks.map(function (h) { return h.timestamp + ":" + h.hijackerProcess; }),
+      focusKeys: fEvents.slice(0, 12).map(function (e) { return e.timestamp + ":" + e.pid; }),
+      crashHours: ui.crashHours,
+      crashKeys: cEvents.map(function (c) { return c.timestamp + ":" + c.eventId; })
+    });
+  }
+
+  function updateLiveTelemetryInPlace() {
+    var d = ui.inspect;
+    if (!d) return;
+
+    var score = Number(d.healthScore || 0);
+    var crit = Number(d.criticalCount || 0);
+    var cnt = Number(d.issueCount || 0);
+
+    var badge = document.getElementById("header-badge");
+    if (badge) {
+      badge.className = "badge " + (crit > 0 ? "off" : (cnt > 0 ? "warn" : "ok"));
+      var badgeTxt = document.getElementById("header-badge-text");
+      if (badgeTxt) {
+        badgeTxt.textContent = crit > 0
+          ? (t("存在阻塞隐患") + " (" + crit + ")")
+          : (cnt > 0 ? (t("待优化项") + " (" + cnt + ")") : t("整备状态良好"));
+      }
+    }
+
+    var elScore = document.getElementById("stat-score");
+    if (elScore) elScore.textContent = score + " / 100";
+    var elHz = document.getElementById("stat-hz");
+    if (elHz) elHz.textContent = formatHz(d.display);
+    var elPower = document.getElementById("stat-power");
+    if (elPower) elPower.textContent = formatPower(d.power);
+    var elPing = document.getElementById("stat-ping");
+    if (elPing) elPing.textContent = formatPing(d.network);
+
+    var elTime = document.getElementById("last-inspect-time");
+    if (elTime) elTime.textContent = t("最近体检") + "：" + formatTime(d.inspectedAt);
+
+    if (d.gpu) {
+      var elGpu = document.getElementById("gpu-telemetry");
+      if (elGpu) {
+        elGpu.textContent = d.gpu.name + " · " + (d.gpu.tempC != null ? d.gpu.tempC + "°C" : "—")
+          + " · GPU " + (d.gpu.utilizationPercent != null ? d.gpu.utilizationPercent + "%" : "—")
+          + " · VRAM " + (d.gpu.memoryUsedMb != null ? d.gpu.memoryUsedMb + "/" + d.gpu.memoryTotalMb + " MB" : "—");
+      }
+    }
+
+    var sessions = (d.audio && Array.isArray(d.audio.appSessions)) ? d.audio.appSessions : [];
+    sessions.forEach(function (s) {
+      if (ui.draggingPid === s.pid) return;
+      var slider = document.getElementById("vol-slider-" + s.pid);
+      if (slider && document.activeElement !== slider) {
+        slider.value = String(s.volumePercent);
+      }
+      var label = document.getElementById("vol-pct-" + s.pid);
+      if (label) {
+        label.textContent = s.muted ? t("静音") : (s.volumePercent + "%");
+      }
+    });
+
+    var procs = Array.isArray(d.topProcesses) ? d.topProcesses : [];
+    procs.forEach(function (p) {
+      var elP = document.getElementById("proc-meta-" + p.pid);
+      if (elP) {
+        elP.textContent = "PID " + p.pid + " · CPU " + p.cpuPercent + "% · " + p.memoryMb + " MB";
+      }
+    });
+  }
+
+  function setToast(msg, isErr) {
+    ui.toast = msg || "";
+    ui.toastErr = Boolean(isErr);
+    render();
+  }
+
+  function applyInspectResponse(res, isPoll) {
+    if (res && res.structuredContent) {
+      ui.inspect = res.structuredContent;
+    }
+    if (!ui.guideToggled && ui.inspect && Number(ui.inspect.issueCount || 0) === 0) {
+      ui.guideOpen = false;
+    }
+
+    if (isPoll && isEditingField()) {
+      updateLiveTelemetryInPlace();
+      return;
+    }
+
+    var nextStruct = buildStructuralSnapshot();
+    if (isPoll && nextStruct === ui.lastStructuralSnapshot) {
+      updateLiveTelemetryInPlace();
+      return;
+    }
+    render();
+  }
+
+  function refreshAll(isPoll) {
+    if (isPoll && ui.isPolling) return Promise.resolve();
+    if (isPoll) ui.isPolling = true;
+    var p1 = callTool("rig-check.inspect", {});
+    var p2 = callTool("rig-check.focus_history", { limit: 25 });
+    var p3 = (ui.tab === "forensics" || !ui.crashData.events.length)
+      ? callTool("rig-check.crash_report", { hours: ui.crashHours })
+      : Promise.resolve(null);
+
+    return Promise.all([p1, p2, p3]).then(function (arr) {
+      if (isPoll) ui.isPolling = false;
+      if (arr[1] && arr[1].structuredContent) ui.focusData = arr[1].structuredContent;
+      if (arr[2] && arr[2].structuredContent) ui.crashData = arr[2].structuredContent;
+      applyInspectResponse(arr[0], isPoll);
+    }, function (err) {
+      if (isPoll) ui.isPolling = false;
+      if (isPoll && isEditingField()) return;
+      setToast(err.message, true);
+    });
+  }
+
+  function handleRestoreRefreshDryRun() {
+    ui.busy = "refresh";
+    ui.toast = "";
+    render();
+    callTool("rig-check.restore_max_refresh", { dryRun: true }).then(function (res) {
+      ui.busy = "";
+      ui.confirmRefreshPreview = res && res.structuredContent ? res.structuredContent : null;
+      ui.toast = resultText(res);
+      ui.toastErr = false;
+      render();
+    }, function (err) {
+      ui.busy = "";
+      setToast(err.message, true);
+    });
+  }
+
+  function handleRestoreRefreshApply() {
+    ui.busy = "refresh";
+    ui.confirmRefreshPreview = null;
+    ui.toast = "";
+    render();
+    callTool("rig-check.restore_max_refresh", { dryRun: false }).then(function (res) {
+      ui.busy = "";
+      ui.toast = resultText(res);
+      ui.toastErr = false;
+      return refreshAll(false);
+    }, function (err) {
+      ui.busy = "";
+      setToast(err.message, true);
+    });
+  }
+
+  function handleSwitchDevice(dev) {
+    ui.busy = "switch:" + dev.id;
+    ui.toast = "";
+    render();
+    callTool("rig-check.switch_audio_device", {
+      deviceId: dev.id,
+      flow: dev.flow,
+      role: "all"
+    }).then(function (res) {
+      ui.busy = "";
+      ui.toast = resultText(res);
+      ui.toastErr = false;
+      return refreshAll(false);
+    }, function (err) {
+      ui.busy = "";
+      setToast(err.message, true);
+    });
+  }
+
+  function handleSetVolume(pid, vol, mute) {
+    var args = { process: String(pid) };
+    if (vol !== undefined && vol !== null) args.volume = Number(vol);
+    if (mute !== undefined && mute !== null) args.mute = Boolean(mute);
+    callTool("rig-check.set_app_volume", args).then(function (res) {
+      ui.toast = resultText(res);
+      ui.toastErr = false;
+      return callTool("rig-check.inspect", {}).then(function (insp) {
+        applyInspectResponse(insp, false);
+      });
+    }, function (err) {
+      setToast(err.message, true);
+    });
+  }
+
+  function openSettings() {
+    request("ui/open-link", { url: "ui://kotone/rig-check/settings" }).catch(function () {
+      setToast(t("请前往插件的「设置」分页调整网关延时阈值、焦点追踪开关、nvidia-smi 开关与崩溃回溯时长。"), false);
+    });
+  }
+
+  function render() {
+    if (ui.isRendering) return;
+    ui.isRendering = true;
+    try {
+      var d = ui.inspect || {};
+      var score = Number(d.healthScore !== undefined ? d.healthScore : 100);
+      var cnt = Number(d.issueCount || 0);
+      var crit = Number(d.criticalCount || 0);
+      var issues = Array.isArray(d.issues) ? d.issues : [];
+      var au = d.audio || {};
+      var renders = Array.isArray(au.renderDevices) ? au.renderDevices : [];
+      var captures = Array.isArray(au.captureDevices) ? au.captureDevices : [];
+      var sessions = Array.isArray(au.appSessions) ? au.appSessions : [];
+      var procs = Array.isArray(d.topProcesses) ? d.topProcesses : [];
+      var fEvents = Array.isArray(ui.focusData.events) ? ui.focusData.events : [];
+      var fHijacks = Array.isArray(ui.focusData.hijacks) ? ui.focusData.hijacks : [];
+      var cEvents = Array.isArray(ui.crashData.events) ? ui.crashData.events : [];
+
+      ui.lastStructuralSnapshot = buildStructuralSnapshot();
+      var activeElem = document.activeElement;
+      var focusId = activeElem && activeElem.id ? activeElem.id : "";
+      root.textContent = "";
+
+      var badgeCls = "badge " + (crit > 0 ? "off" : (cnt > 0 ? "warn" : "ok"));
+      var badgeTxt = crit > 0
+        ? (t("存在阻塞隐患") + " (" + crit + ")")
+        : (cnt > 0 ? (t("待优化项") + " (" + cnt + ")") : t("整备状态良好"));
+
+      root.appendChild(el("header", null, [
+        el("h1", { text: t("游戏整备体检") }),
+        el("span", { id: "header-badge", class: badgeCls }, [
+          el("span", { class: "dot" }),
+          el("span", { id: "header-badge-text", text: badgeTxt })
+        ]),
+        el("span", { class: "ver", text: "v" + VERSION }),
+        el("span", { class: "spacer" }),
+        el("button", {
+          id: "btn-recheck",
+          type: "button",
+          class: "btn primary",
+          text: ui.busy === "inspect" ? t("体检中…") : t("重新体检"),
+          disabled: ui.busy === "inspect" ? "disabled" : null,
+          onclick: function () {
+            ui.busy = "inspect";
+            ui.toast = "";
+            render();
+            refreshAll(false).then(function () {
+              ui.busy = "";
+              render();
+            }, function () {
+              ui.busy = "";
+              render();
+            });
+          }
+        }),
+        el("button", {
+          id: "btn-settings",
+          type: "button",
+          class: "btn",
+          text: t("插件设置"),
+          onclick: openSettings
+        })
+      ]));
+
+      root.appendChild(el("div", { class: "guide-card" }, [
+        el("div", { class: "guide-head" }, [
+          el("span", { class: "guide-title", text: t("使用引导") }),
+          el("button", {
+            type: "button",
+            class: "guide-toggle",
+            text: ui.guideOpen ? t("收起引导") : t("展开引导"),
+            onclick: function () {
+              ui.guideToggled = true;
+              ui.guideOpen = !ui.guideOpen;
+              render();
+            }
+          })
+        ]),
+        ui.guideOpen ? el("ul", { class: "guide-steps" }, [
+          el("li", null, [
+            el("strong", { text: t("1. 纯用户态开局体检") + "：" }),
+            document.createTextNode(t("自动排查高刷屏掉回 60Hz、电池或节能模式、蓝牙 HFP 免提音质降级、鼠标加速、粘滞键连按提示、代理与虚拟网卡冲突。"))
+          ]),
+          el("li", null, [
+            el("strong", { text: t("2. 音频通道混音与设备切换") + "：" }),
+            document.createTextNode(t("支持在面板直接拖动各应用进程音量滑块或静音，并一键把默认播放/录音设备切回非 HFP 高音质通道。"))
+          ]),
+          el("li", null, [
+            el("strong", { text: t("3. 焦点劫持与崩溃取证") + "：" }),
+            document.createTextNode(t("遇到全屏弹回桌面或游戏闪退时，前往「焦点与崩溃取证」分页查看后台抢占进程及 1000/4101/2004 事件日志。"))
+          ])
+        ]) : null
+      ]));
+
+      root.appendChild(el("div", { class: "stats" }, [
+        el("div", { class: "stat" }, [
+          el("div", { class: "stat-label", text: t("整备评分") }),
+          el("div", { id: "stat-score", class: "stat-val", text: score + " / 100" })
+        ]),
+        el("div", { class: "stat" }, [
+          el("div", { class: "stat-label", text: t("显示刷新率") }),
+          el("div", { id: "stat-hz", class: "stat-val sm", text: formatHz(d.display) })
+        ]),
+        el("div", { class: "stat" }, [
+          el("div", { class: "stat-label", text: t("供电状态") }),
+          el("div", { id: "stat-power", class: "stat-val sm", text: formatPower(d.power) })
+        ]),
+        el("div", { class: "stat" }, [
+          el("div", { class: "stat-label", text: t("网关 ICMP 延时") }),
+          el("div", { id: "stat-ping", class: "stat-val sm", text: formatPing(d.network) })
+        ])
+      ]));
+
+      root.appendChild(el("div", { class: "tabs" }, [
+        el("button", {
+          id: "tab-inspect",
+          type: "button",
+          class: "tab",
+          "aria-selected": String(ui.tab === "inspect"),
+          text: t("整备诊断") + " (" + issues.length + ")",
+          onclick: function () { ui.tab = "inspect"; render(); }
+        }),
+        el("button", {
+          id: "tab-audio",
+          type: "button",
+          class: "tab",
+          "aria-selected": String(ui.tab === "audio"),
+          text: t("音频混音与设备") + " (" + sessions.length + ")",
+          onclick: function () { ui.tab = "audio"; render(); }
+        }),
+        el("button", {
+          id: "tab-forensics",
+          type: "button",
+          class: "tab",
+          "aria-selected": String(ui.tab === "forensics"),
+          text: t("焦点与崩溃取证") + " (" + (fHijacks.length + cEvents.length) + ")",
+          onclick: function () { ui.tab = "forensics"; render(); }
+        }),
+        el("span", { class: "spacer" }),
+        el("span", { id: "last-inspect-time", class: "ver", text: t("最近体检") + "：" + formatTime(d.inspectedAt) })
+      ]));
+
+      if (ui.tab === "inspect") {
+        if (ui.confirmRefreshPreview) {
+          var pv = ui.confirmRefreshPreview;
+          root.appendChild(el("div", { class: "banner" }, [
+            el("span", { text: pv.message }),
+            el("div", { class: "row" }, [
+              el("button", {
+                type: "button",
+                class: "btn sm",
+                text: t("取消"),
+                onclick: function () { ui.confirmRefreshPreview = null; render(); }
+              }),
+              el("button", {
+                id: "btn-confirm-refresh",
+                type: "button",
+                class: "btn primary sm",
+                text: t("确认恢复至") + " " + pv.toHz + " Hz",
+                onclick: handleRestoreRefreshApply
+              })
+            ])
+          ]));
+        }
+
+        if (!issues.length) {
+          root.appendChild(el("div", { class: "empty", text: t("未检测到刷新率降频、省电模式、蓝牙 HFP 降级或网络代理冲突，当前整备状态极佳。") }));
+        } else {
+          root.appendChild(el("div", { class: "panel" }, [
+            el("div", { class: "panel-head" }, [
+              el("span", { class: "panel-title", text: t("发现的整备隐患") })
+            ]),
+            el("div", { class: "list" }, issues.map(function (iss) {
+              return el("div", { class: "card-item " + iss.severity }, [
+                el("div", { class: "item-top" }, [
+                  el("div", { class: "tags" }, [
+                    el("span", {
+                      class: "tag " + (iss.severity === "critical" ? "err" : (iss.severity === "warning" ? "warn" : "")),
+                      text: iss.severity.toUpperCase()
+                    }),
+                    el("span", { class: "tag", text: iss.category }),
+                    el("span", { class: "item-title", text: iss.summary })
+                  ]),
+                  iss.code === "DISPLAY_REFRESH_DROPPED" ? el("button", {
+                    type: "button",
+                    class: "btn primary sm",
+                    text: t("预演恢复高刷"),
+                    disabled: ui.busy === "refresh" ? "disabled" : null,
+                    onclick: handleRestoreRefreshDryRun
+                  }) : (iss.code === "AUDIO_HFP_ACTIVE" ? el("button", {
+                    type: "button",
+                    class: "btn primary sm",
+                    text: t("前往切换音频设备"),
+                    onclick: function () { ui.tab = "audio"; render(); }
+                  }) : null)
+                ]),
+                iss.actionHint ? el("div", { class: "item-meta" }, [
+                  el("span", { text: t("建议操作") + "：" + iss.actionHint })
+                ]) : null
+              ]);
+            }))
+          ]));
+        }
+
+        var disp = d.display || {};
+        var pwr = d.power || {};
+        var inp = d.input || {};
+        var net = d.network || {};
+
+        root.appendChild(el("div", { class: "grid-2" }, [
+          el("div", { class: "panel" }, [
+            el("div", { class: "panel-title", text: t("显示与电源细节") }),
+            el("div", { class: "item-meta" }, [
+              el("span", { text: t("分辨率") + "：" + (disp.width ? disp.width + "×" + disp.height : "—") }),
+              el("span", { text: t("支持刷新率") + "：" + ((disp.supportedRatesHz || []).join(" / ") || "—") + " Hz" })
+            ]),
+            el("div", { class: "item-meta" }, [
+              el("span", { text: t("电源计划") + "：" + (pwr.powerPlanName || "—") }),
+              el("span", { text: t("节能判定") + "：" + (pwr.isPowerSaver ? t("是") : t("否")) })
+            ]),
+            d.gpu ? el("div", { id: "gpu-telemetry", class: "item-meta", text: d.gpu.name + " · " + (d.gpu.tempC != null ? d.gpu.tempC + "°C" : "—") + " · GPU " + (d.gpu.utilizationPercent != null ? d.gpu.utilizationPercent + "%" : "—") }) : null
+          ]),
+          el("div", { class: "panel" }, [
+            el("div", { class: "panel-title", text: t("输入与网络细节") }),
+            el("div", { class: "item-meta" }, [
+              el("span", { text: t("鼠标加速") + "：" + (inp.mouseAccelEnabled ? t("已开启") : t("已关闭")) }),
+              el("span", { text: t("粘滞键连按提示") + "：" + (inp.stickyKeysEnabled ? t("已启用") : t("已关闭")) }),
+              el("span", { text: t("手柄数量") + "：" + ((inp.connectedGamepads || []).length) })
+            ]),
+            el("div", { class: "item-meta" }, [
+              el("span", { text: t("系统代理") + "：" + (net.proxyEnabled ? (net.proxyServer || t("已开启")) : t("未开启")) }),
+              el("span", { text: t("虚拟网卡") + "：" + ((net.virtualAdapters || []).join("、") || t("无")) })
+            ])
+          ])
+        ]));
+
+        if (procs.length) {
+          root.appendChild(el("div", { class: "panel" }, [
+            el("div", { class: "panel-title", text: t("高资源占用后台进程 Top 8") }),
+            el("div", { class: "list" }, procs.map(function (p) {
+              return el("div", { class: "card-item" }, [
+                el("div", { class: "item-top" }, [
+                  el("span", { class: "item-title", text: p.name }),
+                  el("span", {
+                    id: "proc-meta-" + p.pid,
+                    class: "item-meta",
+                    text: "PID " + p.pid + " · CPU " + p.cpuPercent + "% · " + p.memoryMb + " MB"
+                  })
+                ])
+              ]);
+            }))
+          ]));
+        }
+      } else if (ui.tab === "audio") {
+        root.appendChild(el("div", { class: "panel" }, [
+          el("div", { class: "panel-head" }, [
+            el("span", { class: "panel-title", text: t("应用音频通道混音（WASAPI）") }),
+            el("span", { class: "ver", text: t("拖动滑块即可实时调节各软件音量") })
+          ]),
+          !sessions.length ? el("div", { class: "empty", text: t("当前默认播放设备上暂无正在输出声音的应用音频通道。") })
+          : el("div", { class: "list" }, sessions.map(function (s) {
+            return el("div", { class: "mixer-row" }, [
+              el("span", { class: "mixer-name", text: s.processName + " (PID " + s.pid + ")" }),
+              el("input", {
+                id: "vol-slider-" + s.pid,
+                type: "range",
+                class: "mixer-slider",
+                min: "0",
+                max: "100",
+                value: String(s.volumePercent),
+                onpointerdown: function () { ui.draggingPid = s.pid; },
+                onmousedown: function () { ui.draggingPid = s.pid; },
+                oninput: function (e) {
+                  var val = e.target.value;
+                  var lbl = document.getElementById("vol-pct-" + s.pid);
+                  if (lbl) lbl.textContent = val + "%";
+                },
+                onchange: function (e) {
+                  var val = Number(e.target.value);
+                  ui.draggingPid = null;
+                  handleSetVolume(s.pid, val, null);
+                },
+                onpointerup: function () {
+                  if (ui.draggingPid === s.pid) ui.draggingPid = null;
+                }
+              }),
+              el("span", {
+                id: "vol-pct-" + s.pid,
+                class: "mixer-pct",
+                text: s.muted ? t("静音") : (s.volumePercent + "%")
+              }),
+              el("button", {
+                type: "button",
+                class: "btn sm" + (s.muted ? " danger" : ""),
+                text: s.muted ? t("取消静音") : t("静音"),
+                onclick: function () { handleSetVolume(s.pid, null, !s.muted); }
+              })
+            ]);
+          }))
+        ]));
+
+        root.appendChild(el("div", { class: "grid-2" }, [
+          el("div", { class: "panel" }, [
+            el("div", { class: "panel-title", text: t("播放输出设备（Render）") }),
+            !renders.length ? el("div", { class: "item-meta", text: t("未检测到可用播放设备") })
+            : el("div", { class: "list" }, renders.map(function (ep) {
+              var isDef = ep.isDefaultConsole || ep.isDefaultComms;
+              return el("div", { class: "card-item" + (ep.isHfp && isDef ? " critical" : "") }, [
+                el("div", { class: "item-top" }, [
+                  el("span", { class: "item-title", text: ep.name }),
+                  isDef ? el("span", { class: "tag ok", text: t("当前默认") })
+                  : el("button", {
+                    type: "button",
+                    class: "btn sm",
+                    text: ui.busy === ("switch:" + ep.id) ? t("切换中…") : t("设为默认"),
+                    onclick: function () { handleSwitchDevice(ep); }
+                  })
+                ]),
+                ep.isHfp ? el("div", { class: "tags" }, [
+                  el("span", { class: "tag err", text: t("蓝牙 HFP 低音质模式") })
+                ]) : null
+              ]);
+            }))
+          ]),
+          el("div", { class: "panel" }, [
+            el("div", { class: "panel-title", text: t("录音输入设备（Capture）") }),
+            !captures.length ? el("div", { class: "item-meta", text: t("未检测到可用录音设备") })
+            : el("div", { class: "list" }, captures.map(function (ep) {
+              var isDef = ep.isDefaultConsole || ep.isDefaultComms;
+              return el("div", { class: "card-item" }, [
+                el("div", { class: "item-top" }, [
+                  el("span", { class: "item-title", text: ep.name }),
+                  isDef ? el("span", { class: "tag ok", text: t("当前默认") })
+                  : el("button", {
+                    type: "button",
+                    class: "btn sm",
+                    text: ui.busy === ("switch:" + ep.id) ? t("切换中…") : t("设为默认"),
+                    onclick: function () { handleSwitchDevice(ep); }
+                  })
+                ]),
+                ep.isHfp ? el("div", { class: "tags" }, [
+                  el("span", { class: "tag warn", text: t("蓝牙免提麦") })
+                ]) : null
+              ]);
+            }))
+          ])
+        ]));
+      } else if (ui.tab === "forensics") {
+        root.appendChild(el("div", { class: "panel" }, [
+          el("div", { class: "panel-head" }, [
+            el("span", { class: "panel-title", text: t("全屏焦点劫持追踪（SetWinEventHook）") }),
+            el("span", { class: "tag " + (ui.focusData.enabled ? "ok" : ""), text: ui.focusData.enabled ? t("监听运行中") : t("已暂停") })
+          ]),
+          !fHijacks.length ? el("div", { class: "item-meta", text: t("暂未检测到后台程序抢占全屏焦点；最近记录的窗口切换共") + " " + fEvents.length + " " + t("条。") })
+          : el("div", { class: "list" }, fHijacks.map(function (h) {
+            return el("div", { class: "card-item warning" }, [
+              el("div", { class: "item-top" }, [
+                el("span", { class: "item-title", text: h.hijackerProcess + " → " + t("抢占了") + " " + h.previousProcess }),
+                el("span", { class: "ver", text: formatTime(h.timestamp) })
+              ]),
+              h.hijackerTitle ? el("div", { class: "item-meta", text: t("弹窗标题") + "：" + h.hijackerTitle }) : null
+            ]);
+          }))
+        ]));
+
+        root.appendChild(el("div", { class: "panel" }, [
+          el("div", { class: "panel-head" }, [
+            el("span", { class: "panel-title", text: t("系统崩溃与掉驱动取证（EventLog 1000 / 4101 / 2004）") }),
+            el("div", { class: "row" }, [
+              el("select", {
+                id: "crash-hours-select",
+                class: "select",
+                value: String(ui.crashHours),
+                onchange: function (e) {
+                  ui.crashHours = Number(e.target.value);
+                  callTool("rig-check.crash_report", { hours: ui.crashHours }).then(function (r) {
+                    if (r && r.structuredContent) ui.crashData = r.structuredContent;
+                    render();
+                  });
+                }
+              }, [
+                el("option", { value: "1", text: t("最近 1 小时") }),
+                el("option", { value: "6", text: t("最近 6 小时") }),
+                el("option", { value: "24", text: t("最近 24 小时") }),
+                el("option", { value: "72", text: t("最近 72 小时") })
+              ]),
+              el("button", {
+                type: "button",
+                class: "btn sm",
+                text: t("重新检索"),
+                onclick: function () {
+                  callTool("rig-check.crash_report", { hours: ui.crashHours }).then(function (r) {
+                    if (r && r.structuredContent) ui.crashData = r.structuredContent;
+                    render();
+                  });
+                }
+              })
+            ])
+          ]),
+          !cEvents.length ? el("div", { class: "empty", text: t("所选时间窗内未发现应用崩溃（1000）、显卡 TDR（4101）或内存耗尽（2004）事件。") })
+          : el("div", { class: "list" }, cEvents.map(function (c) {
+            return el("div", { class: "card-item critical" }, [
+              el("div", { class: "item-top" }, [
+                el("span", { class: "item-title", text: "[" + c.eventId + "] " + c.processName + " · " + c.moduleName }),
+                el("span", { class: "ver", text: formatTime(c.timestamp) })
+              ]),
+              el("div", { class: "item-meta", text: c.summary })
+            ]);
+          }))
+        ]));
+      }
+
+      if (ui.toast) {
+        root.appendChild(el("div", { class: "toast" + (ui.toastErr ? " error" : ""), text: ui.toast }));
+      }
+
+      if (focusId) {
+        var restored = document.getElementById(focusId);
+        if (restored) restored.focus();
+      }
+      reportSize();
+    } finally {
+      ui.isRendering = false;
+    }
+  }
+
+  function scheduleNextPoll() {
+    if (ui.pollTimer) { clearTimeout(ui.pollTimer); ui.pollTimer = null; }
+    ui.pollTimer = setTimeout(function () {
+      if (!document.hidden && !ui.busy && !isEditingField()) {
+        refreshAll(true).then(scheduleNextPoll, scheduleNextPoll);
+      } else {
+        scheduleNextPoll();
+      }
+    }, 3500);
+  }
+
+  handlers["ui/notifications/host-context-changed"] = function (params) {
+    applyContext(params);
+    render();
+  };
+  handlers["ui/resource-teardown"] = function () {
+    if (ui.pollTimer) { clearTimeout(ui.pollTimer); ui.pollTimer = null; }
+    return {};
+  };
+
+  if (window.parent === window) {
+    root.textContent = t("这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。");
+    return;
+  }
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL,
+    appInfo: { name: "kotone-plugin-rig-check", version: VERSION },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
+  }, 10000).then(function (init) {
+    applyContext(init && init.hostContext);
+    notify("ui/notifications/initialized", {});
+    render();
+    new ResizeObserver(reportSize).observe(document.documentElement);
+    refreshAll(false);
+    scheduleNextPoll();
+  }, function () {
+    root.textContent = t("这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。");
+  });
+})();
+</script>
+</body>
+</html>

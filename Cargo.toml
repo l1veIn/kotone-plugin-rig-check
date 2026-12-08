@@ -1,0 +1,55 @@
+[package]
+name = "kotone-plugin-rig-check"
+version = "0.2.0"
+description = "Kotone 插件：游戏整备体检（纯用户态检查高刷屏降频、电源计划、鼠标加速/粘滞键/手柄漂移、蓝牙 HFP 音质降级、应用进程音量与设备切换、网关延时与代理冲突、焦点劫持与崩溃取证）"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/l1veIn/kotone-plugin-rig-check"
+publish = false
+
+# 独立仓库：空 workspace，避免被上层目录的 workspace 捕获
+[workspace]
+
+[[bin]]
+name = "kotone-plugin-rig-check"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.30"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "sync", "time", "process"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_EventLog",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

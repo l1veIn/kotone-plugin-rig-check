@@ -1,0 +1,140 @@
+manifest_version = 2
+kotone = ">=0.2"
+bridge_api = 1
+id = "rig-check"
+name = "游戏整备体检"
+version = "0.2.0"
+description = "纯用户态开局整备体检：高刷屏降频检查与一键恢复、电源计划、鼠标加速/粘滞键/手柄漂移、蓝牙 HFP 音质降级检测、应用进程音量与默认设备切换、网关延时与代理冲突、焦点劫持追踪及系统崩溃取证"
+activation = "always"
+
+[[tools]]
+name = "rig-check.inspect"
+title = "执行整备体检"
+description = "执行一次全量纯用户态游戏整备体检，返回健康评分、问题诊断列表以及显示刷新率、电源与电池、输入设备、音频通道与设备、网关 ICMP 延时、代理与虚拟网卡、高占用进程及可选 NVIDIA 显卡快照。"
+effect = "read"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = {} }
+
+[[tools]]
+name = "rig-check.set_app_volume"
+title = "调节进程音量"
+description = "通过 Windows WASAPI 音频接口调节指定应用音频通道的音量（0-100）或静音状态，支持按进程名（如 discord.exe）、显示名或 PID 匹配。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, required = ["process"], properties = { process = { type = "string", minLength = 1, maxLength = 128, description = "目标应用进程名（如 discord.exe）、显示名称或数字 PID" }, volume = { type = "integer", minimum = 0, maximum = 100, description = "可选：目标音量百分比（0 到 100）" }, mute = { type = "boolean", description = "可选：是否静音（true 静音，false 取消静音）" } } }
+
+[[tools]]
+name = "rig-check.switch_audio_device"
+title = "切换默认音频设备"
+description = "将 Windows 默认播放或录音设备切换到指定硬件端点（支持按 deviceId 或设备名称关键词匹配），仅使用标准用户态 COM 接口。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { deviceId = { type = "string", maxLength = 256, description = "可选：目标音频端点的 Windows 设备 ID" }, name = { type = "string", maxLength = 128, description = "可选：目标音频设备显示名称关键词（不区分大小写）" }, flow = { type = "string", enum = ["render", "capture"], description = "可选：设备方向（render 播放设备 / capture 麦克风录音设备，默认 render）" }, role = { type = "string", enum = ["all", "console", "communications"], description = "可选：默认角色（all 全部 / console 媒体与游戏 / communications 语音通话，默认 all）" } } }
+
+[[tools]]
+name = "rig-check.restore_max_refresh"
+title = "恢复最高刷新率"
+description = "检测当前分辨率下显示器支持的最高刷新率，先通过 CDS_TEST 安全校验，再切换至最高刷新率（支持 dryRun 仅预览不应用）。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { dryRun = { type = "boolean", description = "可选：为 true 时仅执行 CDS_TEST 预览目标刷新率与变更结果，不修改实际显示设置" } } }
+
+[[tools]]
+name = "rig-check.focus_history"
+title = "查看焦点劫持记录"
+description = "查询最近的前台窗口切换历史与疑似焦点劫持（弹回桌面）事件记录，定位抢占全屏游戏焦点的后台程序。"
+effect = "read"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { limit = { type = "integer", minimum = 1, maximum = 100, description = "可选：最多返回的最近记录条数（默认 20）" } } }
+
+[[tools]]
+name = "rig-check.crash_report"
+title = "系统崩溃与掉驱动取证"
+description = "只读查询 Windows 事件日志，检索指定小时数内的应用崩溃（EventID 1000）、显卡驱动超时重置 TDR（EventID 4101）及内存资源耗尽（EventID 2004）记录。"
+effect = "read"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { hours = { type = "integer", minimum = 1, maximum = 168, description = "可选：回溯查询过去多少小时的日志（1 到 168，默认使用插件设置）" } } }
+
+[[events]]
+name = "rig-check.issue_detected"
+label = "整备体检发现异常"
+schema = { type = "object", properties = { category = { type = "string", description = "问题分类（display / power / input / audio / network）" }, severity = { type = "string", description = "严重程度（critical / warning / info）" }, code = { type = "string", description = "稳定问题编码" }, summary = { type = "string", description = "给玩家看的问题摘要说明" } }, required = ["category", "severity", "code", "summary"] }
+
+[[events]]
+name = "rig-check.focus_hijacked"
+label = "检测到全屏焦点被抢占"
+schema = { type = "object", properties = { hijackerProcess = { type = "string", description = "抢占前台焦点的外部进程文件名" }, hijackerTitle = { type = "string", description = "抢占前台窗口的标题文本" }, previousProcess = { type = "string", description = "原先处于全屏的前台进程文件名" }, timestamp = { type = "string", description = "事件发生时间（RFC3339）" } }, required = ["hijackerProcess", "hijackerTitle", "previousProcess", "timestamp"] }
+
+[[events]]
+name = "rig-check.crash_detected"
+label = "发现近期系统崩溃或掉驱动"
+schema = { type = "object", properties = { eventId = { type = "integer", description = "Windows 事件日志编号（1000 / 4101 / 2004）" }, kind = { type = "string", description = "崩溃分类（app_crash / gpu_tdr / oom）" }, processName = { type = "string", description = "故障应用程序或驱动组件名" }, moduleName = { type = "string", description = "故障模块名称" }, summary = { type = "string", description = "人类可读的崩溃取证摘要" }, timestamp = { type = "string", description = "事件记录时间（RFC3339）" } }, required = ["eventId", "kind", "processName", "moduleName", "summary", "timestamp"] }
+
+[state]
+schema = { type = "object", properties = { healthScore = { type = "integer", description = "整备健康评分（0-100 分）" }, issueCount = { type = "integer", description = "当前检测到的全部异常与提示条目数量" }, criticalCount = { type = "integer", description = "当前严重影响体验的阻塞性问题数量" }, currentRefreshHz = { type = ["integer", "null"], description = "当前主显示器刷新率（Hz）" }, maxRefreshHz = { type = ["integer", "null"], description = "当前分辨率支持的最大刷新率（Hz）" }, onAcPower = { type = "boolean", description = "是否已接通交流电源" }, batteryPercent = { type = ["integer", "null"], description = "系统电池剩余电量百分比（0-100），台式机无电池时为 null" }, proxyEnabled = { type = "boolean", description = "系统当前是否开启了 HTTP 代理" }, hfpAudioActive = { type = "boolean", description = "默认音频设备当前是否处于蓝牙 HFP 免提通话低音质模式" }, gatewayPingMs = { type = ["integer", "null"], description = "默认网关 ICMP 平均延时（毫秒），无网关或超时时为 null" }, lastInspectAt = { type = ["string", "null"], description = "最近一次完成整备体检的时间（RFC3339）" }, lastFocusHijack = { type = ["object", "null"], description = "最近一次检测到的焦点抢占记录摘要", properties = { hijackerProcess = { type = "string" }, hijackerTitle = { type = "string" }, previousProcess = { type = "string" }, timestamp = { type = "string" } } }, lastCrashSummary = { type = ["string", "null"], description = "最近一次崩溃取证发现的摘要说明，无记录时为 null" } } }
+
+[[pages]]
+uri = "ui://rig-check/home"
+title = "游戏整备体检"
+
+[settings]
+version = 1
+
+[[settings.groups]]
+id = "inspect"
+label = "体检阈值与扩展"
+
+[[settings.groups]]
+id = "forensics"
+label = "监控与取证"
+
+[[settings.fields]]
+id = "gateway_ping_warn_ms"
+type = "number"
+label = "网关延时告警阈值（毫秒）"
+description = "默认网关 ICMP 平均延时超过该阈值（毫秒）时标记为网络延时偏高告警"
+default = 15
+min = 1
+max = 500
+group = "inspect"
+tags = ["网络", "延时", "网关"]
+
+[[settings.fields]]
+id = "enable_focus_monitor"
+type = "boolean"
+label = "启用前台焦点劫持追踪"
+description = "开启后以只读 SetWinEventHook 方式监听前台窗口切换，捕获抢占全屏游戏的后台程序"
+default = true
+group = "forensics"
+tags = ["焦点", "切屏", "弹窗"]
+
+[[settings.fields]]
+id = "enable_nvidia_smi"
+type = "boolean"
+label = "启用可选 NVIDIA 显卡状态采集"
+description = "开启后在体检时尝试以 3 秒超时只读子进程调用 nvidia-smi.exe 读取温度、占用与显存；非 N 卡环境自动跳过"
+default = true
+group = "inspect"
+tags = ["显卡", "温度", "NVIDIA"]
+
+[[settings.fields]]
+id = "crash_lookback_hours"
+type = "number"
+label = "崩溃日志默认回溯时长（小时）"
+description = "调用崩溃取证报告未指定 hours 时默认回溯查询过去多少小时的 Windows 事件日志"
+default = 24
+min = 1
+max = 168
+group = "forensics"
+tags = ["崩溃", "事件日志", "取证"]
+
+[declares]
+spawn = ["nvidia-smi.exe"]
+
+[[notices]]
+id = "pure-user-mode-safety"
+title = "纯用户态运行与反作弊安全说明"
+body = "本插件严格采用 100% 纯用户态 Windows 标准接口实现，不包含任何内核驱动（如 WinRing0、InpOut32），不读取任何游戏内存，不注入任何进程，也不修改系统底层注册表。所有调节操作（恢复显示刷新率、修改进程音频音量、切换默认音频设备）均完全可逆，可选 nvidia-smi.exe 仅以 3 秒超时只读子进程隔离执行。"
+
+[i18n]
+default = "zh-CN"
