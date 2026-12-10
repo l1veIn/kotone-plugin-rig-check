@@ -48,6 +48,12 @@ end
 local summary = latest.summary or string.format("事件 %s：%s", tostring(latest.eventId or ""), tostring(latest.processName or "未知组件"))
 local text = string.format("崩溃取证 · 最近 %d 小时发现 %d 条记录：%s", hrs, #events, summary)
 
+card{
+  summary = text,
+  key = "rig-check:post-crash",
+  ui = { uri = "ui://rig-check/cards/crash", data = res },
+}
+
 if args.notify_mode == "say" then
   say(text, { urgency = 1, expires = 25 })
 end

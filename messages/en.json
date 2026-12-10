@@ -31,6 +31,8 @@
   "开局前自动整备体检": "Pre-Game Auto Rig Check",
   "检测到游戏启动时，自动执行一次纯用户态硬件与系统整备体检，若发现降刷新率、电池省电、蓝牙 HFP 降级或代理开启等隐患立即提醒。": "Runs a pure user-mode rig check when a game starts and alerts on dropped refresh rate, battery mode, HFP audio, or active proxy.",
   "退出后自动崩溃取证摘要": "Post-Game Crash Forensics",
+  "整备体检报告": "Rig Check Report",
+  "崩溃与掉驱动取证": "Crash & Driver Forensics",
   "检测到游戏退出后，自动只读检查最近 1 小时内是否存在应用崩溃（1000）、显卡驱动重置（4101）或内存耗尽（2004）记录并汇总提示。": "Checks recent AppCrash (1000), GPU TDR (4101), and OOM (2004) events when a game stops.",
   "发现问题时的提醒方式": "Alert Mode",
   "检测到隐患时如何提醒：say 用语音提醒，line 仅在悬浮窗展示提示行。": "How to notify when issues are found: say speaks aloud, line shows an overlay status line.",

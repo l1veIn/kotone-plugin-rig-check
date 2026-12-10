@@ -449,6 +449,20 @@ async fn handle_request(
                             "mimeType": manifest::APP_MIME
                         },
                         {
+                            "uri": manifest::REPORT_CARD_URI,
+                            "name": "rig-check-report-card",
+                            "title": "整备体检报告",
+                            "description": "聊天内嵌整备体检报告卡片：健康评分环、六宫格硬件与网络状态、问题列表与一键恢复最高刷新率",
+                            "mimeType": manifest::APP_MIME
+                        },
+                        {
+                            "uri": manifest::CRASH_CARD_URI,
+                            "name": "rig-check-crash-card",
+                            "title": "崩溃与掉驱动取证",
+                            "description": "聊天内嵌崩溃取证卡片：展示近期应用崩溃、显卡驱动超时重置 TDR 与内存耗尽时间线",
+                            "mimeType": manifest::APP_MIME
+                        },
+                        {
                             "uri": manifest::URI,
                             "name": "kotone-manifest",
                             "title": "Kotone 清单",
@@ -473,6 +487,32 @@ async fn handle_request(
                                 "uri": manifest::HOME_URI,
                                 "mimeType": manifest::APP_MIME,
                                 "text": manifest::home_html(VERSION),
+                                "_meta": { "ui": { "prefersBorder": true } }
+                            }]
+                        }),
+                    );
+                }
+                manifest::REPORT_CARD_URI => {
+                    bridge.respond(
+                        id,
+                        json!({
+                            "contents": [{
+                                "uri": manifest::REPORT_CARD_URI,
+                                "mimeType": manifest::APP_MIME,
+                                "text": manifest::report_card_html(VERSION),
+                                "_meta": { "ui": { "prefersBorder": true } }
+                            }]
+                        }),
+                    );
+                }
+                manifest::CRASH_CARD_URI => {
+                    bridge.respond(
+                        id,
+                        json!({
+                            "contents": [{
+                                "uri": manifest::CRASH_CARD_URI,
+                                "mimeType": manifest::APP_MIME,
+                                "text": manifest::crash_card_html(VERSION),
                                 "_meta": { "ui": { "prefersBorder": true } }
                             }]
                         }),

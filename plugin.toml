@@ -3,7 +3,7 @@ kotone = ">=0.2"
 bridge_api = 1
 id = "rig-check"
 name = "游戏整备体检"
-version = "0.2.0"
+version = "0.2.1"
 description = "纯用户态开局整备体检：高刷屏降频检查与一键恢复、电源计划、鼠标加速/粘滞键/手柄漂移、蓝牙 HFP 音质降级检测、应用进程音量与默认设备切换、网关延时与代理冲突、焦点劫持追踪及系统崩溃取证"
 activation = "always"
 
@@ -13,6 +13,7 @@ title = "执行整备体检"
 description = "执行一次全量纯用户态游戏整备体检，返回健康评分、问题诊断列表以及显示刷新率、电源与电池、输入设备、音频通道与设备、网关 ICMP 延时、代理与虚拟网卡、高占用进程及可选 NVIDIA 显卡快照。"
 effect = "read"
 visible_to = ["companion", "automation", "external", "page"]
+result_card = "ui://rig-check/cards/report"
 input_schema = { type = "object", additionalProperties = false, properties = {} }
 
 [[tools]]
@@ -53,6 +54,7 @@ title = "系统崩溃与掉驱动取证"
 description = "只读查询 Windows 事件日志，检索指定小时数内的应用崩溃（EventID 1000）、显卡驱动超时重置 TDR（EventID 4101）及内存资源耗尽（EventID 2004）记录。"
 effect = "read"
 visible_to = ["companion", "automation", "external", "page"]
+result_card = "ui://rig-check/cards/crash"
 input_schema = { type = "object", additionalProperties = false, properties = { hours = { type = "integer", minimum = 1, maximum = 168, description = "可选：回溯查询过去多少小时的日志（1 到 168，默认使用插件设置）" } } }
 
 [[events]]
@@ -76,6 +78,16 @@ schema = { type = "object", properties = { healthScore = { type = "integer", des
 [[pages]]
 uri = "ui://rig-check/home"
 title = "游戏整备体检"
+
+[[cards]]
+uri = "ui://rig-check/cards/report"
+title = "整备体检报告"
+description = "展示健康评分圆环、显示刷新率/电源/音频/网络/输入/显卡六宫格指标与一键恢复最高刷新率按钮。"
+
+[[cards]]
+uri = "ui://rig-check/cards/crash"
+title = "崩溃与掉驱动取证"
+description = "展示近期 Windows 事件日志中的软件崩溃（1000）、显卡驱动超时重置 TDR（4101）与内存耗尽（2004）时间线。"
 
 [settings]
 version = 1

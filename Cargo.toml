@@ -1,6 +1,6 @@
 [package]
 name = "kotone-plugin-rig-check"
-version = "0.2.0"
+version = "0.2.1"
 description = "Kotone 插件：游戏整备体检（纯用户态检查高刷屏降频、电源计划、鼠标加速/粘滞键/手柄漂移、蓝牙 HFP 音质降级、应用进程音量与设备切换、网关延时与代理冲突、焦点劫持与崩溃取证）"
 edition = "2021"
 rust-version = "1.88"

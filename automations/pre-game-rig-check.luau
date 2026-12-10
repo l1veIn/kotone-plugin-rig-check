@@ -54,10 +54,17 @@ end
 local top_msg = picked[1]
 local extra = #picked > 1 and string.format("（共 %d 项隐患）", #picked) or ""
 local msg = string.format("整备体检提醒：%s%s", top_msg, extra)
+local summary = "整备体检 · " .. top_msg .. extra
+
+card{
+  summary = summary,
+  key = "rig-check:pre-game",
+  ui = { uri = "ui://rig-check/cards/report", data = res },
+}
 
 if args.notify_mode == "line" then
-  line("整备体检 · " .. top_msg .. extra, { tone = "bad" })
+  line(summary, { tone = "bad" })
 else
   say(msg, { urgency = 1, expires = 20 })
-  line("整备体检 · " .. top_msg .. extra, { tone = "bad" })
+  line(summary, { tone = "bad" })
 end

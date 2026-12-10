@@ -6,10 +6,14 @@ pub const URI: &str = "kotone://manifest";
 pub const MIME: &str = "application/json";
 pub const APP_MIME: &str = "text/html;profile=mcp-app";
 pub const HOME_URI: &str = "ui://rig-check/home";
+pub const REPORT_CARD_URI: &str = "ui://rig-check/cards/report";
+pub const CRASH_CARD_URI: &str = "ui://rig-check/cards/crash";
 
 pub const TOML: &str = include_str!("../plugin.toml");
 pub const EN_MESSAGES: &str = include_str!("../messages/en.json");
 const HOME_HTML_TEMPLATE: &str = include_str!("../app/home.html");
+const REPORT_CARD_HTML_TEMPLATE: &str = include_str!("../app/cards/report.html");
+const CRASH_CARD_HTML_TEMPLATE: &str = include_str!("../app/cards/crash.html");
 
 /// 解析 `plugin.toml` 为 JSON 清单。
 pub fn manifest() -> Value {
@@ -40,7 +44,7 @@ pub fn tools_list() -> Vec<Value> {
                 .get("input_schema")
                 .cloned()
                 .unwrap_or_else(|| json!({"type": "object", "properties": {}}));
-            json!({
+            let mut item = json!({
                 "name": name,
                 "title": title,
                 "description": description,
@@ -52,17 +56,38 @@ pub fn tools_list() -> Vec<Value> {
                     "idempotentHint": read_only,
                     "openWorldHint": false
                 }
-            })
+            });
+            if let Some(card_uri) = t.get("result_card").and_then(Value::as_str) {
+                item["_meta"] = json!({
+                    "ui": { "resourceUri": card_uri },
+                    "ui/resourceUri": card_uri
+                });
+            }
+            item
         })
         .collect()
 }
 
-/// 渲染 `ui://rig-check/home` HTML（注入版本号与内嵌 `messages/en.json`）。
-pub fn home_html(version: &str) -> String {
+fn render_app_html(template: &str, version: &str) -> String {
     let escaped_en = EN_MESSAGES.trim().replace("</", "<\\/");
-    HOME_HTML_TEMPLATE
+    template
         .replace("{{VERSION}}", version)
         .replace("{{EN_MESSAGES}}", &escaped_en)
+}
+
+/// 渲染 `ui://rig-check/home` HTML（注入版本号与内嵌 `messages/en.json`）。
+pub fn home_html(version: &str) -> String {
+    render_app_html(HOME_HTML_TEMPLATE, version)
+}
+
+/// 渲染 `ui://rig-check/cards/report` 内嵌整备体检卡片 HTML。
+pub fn report_card_html(version: &str) -> String {
+    render_app_html(REPORT_CARD_HTML_TEMPLATE, version)
+}
+
+/// 渲染 `ui://rig-check/cards/crash` 内嵌崩溃与掉驱动取证卡片 HTML。
+pub fn crash_card_html(version: &str) -> String {
+    render_app_html(CRASH_CARD_HTML_TEMPLATE, version)
 }
 
 #[cfg(test)]
@@ -135,17 +160,49 @@ mod tests {
         }
         assert_eq!(m["declares"]["spawn"], json!(["nvidia-smi.exe"]));
         assert_eq!(m["notices"].as_array().unwrap().len(), 1);
+        let cards = m["cards"].as_array().unwrap();
+        assert_eq!(cards.len(), 2);
+        assert_eq!(cards[0]["uri"], REPORT_CARD_URI);
+        assert_eq!(cards[1]["uri"], CRASH_CARD_URI);
+
+        let mcp_tools = tools_list();
+        let inspect = mcp_tools
+            .iter()
+            .find(|t| t["name"] == "rig-check.inspect")
+            .unwrap();
+        assert_eq!(inspect["_meta"]["ui"]["resourceUri"], REPORT_CARD_URI);
+        let crash = mcp_tools
+            .iter()
+            .find(|t| t["name"] == "rig-check.crash_report")
+            .unwrap();
+        assert_eq!(crash["_meta"]["ui"]["resourceUri"], CRASH_CARD_URI);
     }
 
     #[test]
     fn home_html_embeds_version_and_en_messages_without_remote_urls() {
-        let html = home_html(env!("CARGO_PKG_VERSION"));
-        assert!(html.contains(env!("CARGO_PKG_VERSION")));
-        assert!(!html.contains("{{VERSION}}"));
-        assert!(!html.contains("{{EN_MESSAGES}}"));
-        assert!(html.contains("Rig Check"));
-        for bad in ["http://", "https://", "src=\"//", "<link"] {
-            assert!(!html.contains(bad), "页面里不应包含外链 {bad}");
+        for (label, html, needle) in [
+            ("home", home_html(env!("CARGO_PKG_VERSION")), "Rig Check"),
+            (
+                "report card",
+                report_card_html(env!("CARGO_PKG_VERSION")),
+                "ui/notifications/tool-result",
+            ),
+            (
+                "crash card",
+                crash_card_html(env!("CARGO_PKG_VERSION")),
+                "ui/notifications/tool-result",
+            ),
+        ] {
+            assert!(html.contains(env!("CARGO_PKG_VERSION")), "{label} 缺少版本");
+            assert!(!html.contains("{{VERSION}}"), "{label} 残留 VERSION 占位");
+            assert!(
+                !html.contains("{{EN_MESSAGES}}"),
+                "{label} 残留 EN_MESSAGES 占位"
+            );
+            assert!(html.contains(needle), "{label} 缺少特征串 {needle}");
+            for bad in ["http://", "https://", "src=\"//", "<link"] {
+                assert!(!html.contains(bad), "{label} 里不应包含外链 {bad}");
+            }
         }
     }
 
@@ -179,6 +236,8 @@ mod tests {
                 include_str!("../skills/rig-check/SKILL.md"),
             ),
             ("app/home.html", HOME_HTML_TEMPLATE),
+            ("app/cards/report.html", REPORT_CARD_HTML_TEMPLATE),
+            ("app/cards/crash.html", CRASH_CARD_HTML_TEMPLATE),
             (
                 "automations/pre-game-rig-check.luau",
                 include_str!("../automations/pre-game-rig-check.luau"),

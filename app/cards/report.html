@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>整备体检报告</title>
+<style>
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --bg2: var(--color-background-secondary, #f5f6f8);
+  --bg3: var(--color-background-tertiary, #e9ecf1);
+  --text: var(--color-text-primary, #14171f);
+  --muted: var(--color-text-secondary, #5d6575);
+  --faint: var(--color-text-tertiary, #8890a0);
+  --border: var(--color-border-primary, #e2e6ed);
+  --ok: var(--color-text-success, #16864a);
+  --ok-bg: rgba(22, 134, 74, 0.11);
+  --warn: #b46900;
+  --warn-bg: rgba(217, 130, 0, 0.13);
+  --danger: var(--color-text-danger, #c6342a);
+  --danger-bg: rgba(198, 52, 42, 0.12);
+  --info: #2e67c9;
+  --info-bg: rgba(46, 103, 201, 0.11);
+  --accent: #3a6fd8;
+  --accent-text: #ffffff;
+  --font: var(--font-sans, system-ui, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--color-background-primary, #171a21);
+  --bg2: var(--color-background-secondary, #20242d);
+  --bg3: var(--color-background-tertiary, #2a2f3b);
+  --text: var(--color-text-primary, #eef1f6);
+  --muted: var(--color-text-secondary, #a2aab8);
+  --faint: var(--color-text-tertiary, #778091);
+  --border: var(--color-border-primary, #2f3543);
+  --ok: var(--color-text-success, #4fd18b);
+  --ok-bg: rgba(79, 209, 139, 0.14);
+  --warn: #f4b740;
+  --warn-bg: rgba(244, 183, 64, 0.15);
+  --danger: var(--color-text-danger, #ff786b);
+  --danger-bg: rgba(255, 120, 107, 0.15);
+  --info: #78a6ff;
+  --info-bg: rgba(120, 166, 255, 0.14);
+  --accent: #5b8def;
+  --accent-text: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--font);
+  overflow: hidden;
+}
+body { padding: 12px 14px 14px; }
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ring-wrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+.ring-wrap svg { width: 52px; height: 52px; transform: rotate(-90deg); display: block; }
+.ring-bg { fill: none; stroke: var(--bg3); stroke-width: 5; }
+.ring-fg { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+.ring-fg.ok { stroke: var(--ok); }
+.ring-fg.warn { stroke: var(--warn); }
+.ring-fg.danger { stroke: var(--danger); }
+.ring-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.head-main { flex: 1; min-width: 0; }
+.head-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.title { font-size: 14px; font-weight: 600; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.danger { background: var(--danger-bg); color: var(--danger); }
+.pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sub { font-size: 11px; color: var(--faint); margin-top: 2px; }
+.btn {
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font: 12px/1.3 var(--font);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, opacity 0.12s ease;
+}
+.btn:hover:not(:disabled) { background: var(--bg3); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--accent); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tile {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tile.critical { border-color: var(--danger); background: var(--danger-bg); }
+.tile.warning { border-color: var(--warn); background: var(--warn-bg); }
+.tile-k {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.tile-v {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-sub {
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 4px;
+  line-height: 16px;
+}
+.tag.ok { background: var(--ok-bg); color: var(--ok); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.danger { background: var(--danger-bg); color: var(--danger); }
+.tag.info { background: var(--info-bg); color: var(--info); }
+.tag.neutral { background: var(--bg3); color: var(--muted); }
+.issues {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.issue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.issue.critical { border-color: var(--danger); background: var(--danger-bg); }
+.issue.warning { border-color: var(--warn); background: var(--warn-bg); }
+.issue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.issue.critical .issue-dot { background: var(--danger); }
+.issue.warning .issue-dot { background: var(--warn); }
+.issue.info .issue-dot { background: var(--info); }
+.issue-text { flex: 1; min-width: 0; line-height: 1.4; }
+.empty {
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-msg {
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.status-msg.err { color: var(--danger); }
+.status-msg.ok { color: var(--ok); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="ring-tpl"><svg viewBox="0 0 52 52"><circle class="ring-bg" cx="26" cy="26" r="21"></circle><circle class="ring-fg" cx="26" cy="26" r="21"></circle></svg></template>
+<script id="i18n-en" type="application/json">{{EN_MESSAGES}}</script>
+<script>
+"use strict";
+(function () {
+  var VERSION = "{{VERSION}}";
+  var PROTOCOL = "2026-01-26";
+  var lang = "zh";
+  var nextId = 1;
+  var pending = {};
+  var root = document.getElementById("app");
+  var snapshot = null;
+  var busy = false;
+  var statusMsg = null;
+
+  var EN = {
+    "游戏整备体检": "Rig Check Report",
+    "一切就绪": "All Ready",
+    "严重隐患": "Critical",
+    "项提示": "Notice(s)",
+    "重新体检": "Re-scan",
+    "体检中…": "Scanning…",
+    "显示刷新率": "Refresh Rate",
+    "电源供电": "Power",
+    "音频通道": "Audio",
+    "网络与代理": "Network",
+    "输入外设": "Input",
+    "显卡状态": "GPU",
+    "高占用进程": "Top Process",
+    "降频": "Dropped",
+    "正常": "OK",
+    "省电": "Saver",
+    "电池": "Battery",
+    "外接电源": "AC Power",
+    "蓝牙降级": "HFP",
+    "代理已开": "Proxy",
+    "直连": "Direct",
+    "偏高": "High",
+    "漂移": "Drift",
+    "习惯项": "Pref",
+    "一键恢复最高刷新率": "Restore Max Hz",
+    "正在恢复…": "Restoring…",
+    "正在读取体检结果…": "Loading rig check report…",
+    "已恢复最高刷新率": "Restored max refresh rate"
+  };
+
+  function t(s) {
+    return lang === "en" && EN[s] ? EN[s] : s;
+  }
+
+  function sendMsg(msg) { window.parent.postMessage(msg, "*"); }
+  function notify(method, params) { sendMsg({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function respond(id, result) { sendMsg({ jsonrpc: "2.0", id: id, result: result }); }
+  function request(method, params, timeoutMs) {
+    var id = nextId++;
+    sendMsg({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (resolve, reject) {
+      pending[id] = { resolve: resolve, reject: reject };
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error("timeout")); }
+      }, timeoutMs || 15000);
+    });
+  }
+
+  function callTool(name, args) {
+    return request("tools/call", { name: name, arguments: args || {} }).then(function (res) {
+      if (res && res.isError) {
+        var block = (res.content || []).find(function (c) { return c.type === "text"; });
+        throw new Error(block ? String(block.text) : "tool error");
+      }
+      return res;
+    });
+  }
+
+  function reportSize() {
+    var h = Math.ceil(document.body.getBoundingClientRect().height);
+    var w = Math.ceil(document.documentElement.scrollWidth);
+    if (h > 0) notify("ui/notifications/size-changed", { width: w, height: h });
+  }
+
+  function applyContext(patch) {
+    if (!patch) return;
+    var html = document.documentElement;
+    if (patch.theme === "dark" || patch.theme === "light") {
+      html.dataset.theme = patch.theme;
+      html.style.colorScheme = patch.theme;
+    }
+    var vars = patch.styles && patch.styles.variables;
+    if (vars) for (var k in vars) if (vars[k]) html.style.setProperty(k, vars[k]);
+    if (patch.locale) lang = /^en\b/i.test(patch.locale) ? "en" : "zh";
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (k === "text") node.textContent = attrs[k];
+        else if (k === "class") node.className = attrs[k];
+        else if (k === "onclick") node.addEventListener("click", attrs[k]);
+        else if (k === "disabled") node.disabled = !!attrs[k];
+        else if (attrs[k] !== undefined && attrs[k] !== null) node.setAttribute(k, String(attrs[k]));
+      }
+    }
+    if (children) {
+      for (var i = 0; i < children.length; i++) {
+        if (children[i]) node.appendChild(children[i]);
+      }
+    }
+    return node;
+  }
+
+  function scoreClass(score, criticalCount) {
+    if (criticalCount > 0 || score < 60) return "danger";
+    if (score < 85) return "warn";
+    return "ok";
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString(lang === "en" ? "en-US" : "zh-CN", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function makeRing(score, cls) {
+    var r = 21;
+    var c = 2 * Math.PI * r;
+    var pct = Math.max(0, Math.min(100, Number(score) || 0));
+    var offset = c * (1 - pct / 100);
+    var wrap = el("div", { class: "ring-wrap" });
+    var tpl = document.getElementById("ring-tpl");
+    if (tpl && tpl.content) {
+      var frag = tpl.content.cloneNode(true);
+      var fg = frag.querySelector(".ring-fg");
+      if (fg) {
+        fg.setAttribute("class", "ring-fg " + cls);
+        fg.setAttribute("stroke-dasharray", c.toFixed(2));
+        fg.setAttribute("stroke-dashoffset", offset.toFixed(2));
+      }
+      wrap.appendChild(frag);
+    }
+    wrap.appendChild(el("div", { class: "ring-num", text: String(pct) }));
+    return wrap;
+  }
+
+  function makeTile(label, tagText, tagCls, val, sub, tileCls) {
+    return el("div", { class: "tile" + (tileCls ? " " + tileCls : "") }, [
+      el("div", { class: "tile-k" }, [
+        el("span", { text: label }),
+        tagText ? el("span", { class: "tag " + tagCls, text: tagText }) : null
+      ]),
+      el("div", { class: "tile-v", title: val, text: val }),
+      el("div", { class: "tile-sub", title: sub || "", text: sub || "—" })
+    ]);
+  }
+
+  function render() {
+    root.textContent = "";
+    if (!snapshot) {
+      root.appendChild(el("div", { class: "empty", text: t("正在读取体检结果…") }));
+      reportSize();
+      return;
+    }
+
+    var s = snapshot;
+    var score = typeof s.healthScore === "number" ? s.healthScore : 100;
+    var crit = Number(s.criticalCount || 0);
+    var issues = Array.isArray(s.issues) ? s.issues : [];
+    var nonInfoCount = issues.filter(function (x) { return x.severity !== "info"; }).length;
+    var cls = scoreClass(score, crit);
+
+    var pillText = crit > 0
+      ? (lang === "en" ? crit + " Critical" : crit + " 项严重隐患")
+      : nonInfoCount > 0
+        ? (lang === "en" ? nonInfoCount + " Warning(s)" : nonInfoCount + " 项需留意")
+        : t("一切就绪");
+    var pillCls = crit > 0 ? "danger" : nonInfoCount > 0 ? "warn" : "ok";
+
+    var timeTxt = formatTime(s.inspectedAt);
+    var head = el("div", { class: "head" }, [
+      makeRing(score, cls),
+      el("div", { class: "head-main" }, [
+        el("div", { class: "head-title-row" }, [
+          el("span", { class: "title", text: t("游戏整备体检") }),
+          el("span", { class: "pill " + pillCls }, [el("span", { class: "dot" }), el("span", { text: pillText })])
+        ]),
+        el("div", { class: "sub", text: timeTxt ? (lang === "en" ? "Inspected at " + timeTxt : "体检时间 " + timeTxt) : "Rig Check v" + VERSION })
+      ]),
+      el("button", {
+        type: "button",
+        class: "btn",
+        disabled: busy,
+        text: busy ? t("体检中…") : t("重新体检"),
+        onclick: function () { runInspect(); }
+      })
+    ]);
+    root.appendChild(head);
+
+    var d = s.display || {};
+    var curHz = d.currentRefreshHz;
+    var maxHz = d.maxRefreshHz;
+    var dispVal = curHz ? (curHz + " Hz" + (maxHz && maxHz !== curHz ? " / " + maxHz + " Hz" : "")) : "—";
+    var dispSub = (d.width && d.height) ? (d.width + " × " + d.height) : "—";
+    var dispTag = d.refreshDropped ? t("降频") : t("正常");
+    var dispTagCls = d.refreshDropped ? "danger" : "ok";
+
+    var p = s.power || {};
+    var pwrVal = p.onAcPower === false ? (t("电池") + (p.batteryPercent != null ? " " + p.batteryPercent + "%" : "")) : t("外接电源");
+    var pwrSub = p.powerPlanName || "—";
+    var pwrWarn = p.isPowerSaver || p.onAcPower === false;
+    var pwrTag = p.isPowerSaver ? t("省电") : p.onAcPower === false ? t("电池") : t("正常");
+    var pwrTagCls = pwrWarn ? "warn" : "ok";
+
+    var a = s.audio || {};
+    var audVal = a.defaultRenderName || "—";
+    var audSub = a.defaultCaptureName ? ((lang === "en" ? "Mic: " : "麦: ") + a.defaultCaptureName) : "WASAPI";
+    var audTag = a.hfpAudioActive ? t("蓝牙降级") : t("正常");
+    var audTagCls = a.hfpAudioActive ? "danger" : "ok";
+
+    var n = s.network || {};
+    var netVal = n.gatewayPingMs != null ? (n.gatewayPingMs + " ms") : (n.gatewayIpv4 || "—");
+    var netSub = n.proxyEnabled ? ((lang === "en" ? "Proxy: " : "代理: ") + (n.proxyServer || "ON")) : (n.virtualAdapterConflict ? (lang === "en" ? "Virtual NIC" : "检测到虚拟网卡") : (lang === "en" ? "Direct" : "无系统代理"));
+    var netWarn = n.proxyEnabled || n.virtualAdapterConflict || (n.gatewayPingMs != null && n.gatewayPingMs > 15);
+    var netTag = n.proxyEnabled ? t("代理已开") : (n.gatewayPingMs != null && n.gatewayPingMs > 15) ? t("偏高") : t("直连");
+    var netTagCls = netWarn ? "warn" : "ok";
+
+    var inp = s.input || {};
+    var gpCount = Array.isArray(inp.connectedGamepads) ? inp.connectedGamepads.length : 0;
+    var inpVal = (lang === "en" ? "Mouse Accel: " : "鼠标加速 ") + (inp.mouseAccelEnabled ? (lang === "en" ? "On" : "开") : (lang === "en" ? "Off" : "关"));
+    var inpSub = (lang === "en" ? "Gamepads: " : "手柄 ") + gpCount + (inp.stickyKeysEnabled ? (lang === "en" ? " · StickyKeys" : " · 粘滞键开") : "");
+    var inpTag = inp.stickDriftDetected ? t("漂移") : inp.mouseAccelEnabled ? t("习惯项") : t("正常");
+    var inpTagCls = inp.stickDriftDetected ? "warn" : inp.mouseAccelEnabled ? "neutral" : "ok";
+
+    var sixth;
+    if (s.gpu && s.gpu.name) {
+      var g = s.gpu;
+      var gpuVal = (g.tempC != null ? g.tempC + "°C" : "—") + (g.utilizationPercent != null ? " · " + g.utilizationPercent + "%" : "");
+      var gpuSub = g.name.replace(/^NVIDIA GeForce\s+/i, "");
+      var gpuHot = g.tempC != null && g.tempC >= 82;
+      sixth = makeTile(t("显卡状态"), gpuHot ? t("偏高") : t("正常"), gpuHot ? "warn" : "ok", gpuVal, gpuSub, gpuHot ? "warning" : "");
+    } else {
+      var top = Array.isArray(s.topProcesses) && s.topProcesses[0];
+      var topVal = top ? top.name : "—";
+      var topSub = top ? ("CPU " + Number(top.cpuPercent || 0).toFixed(1) + "% · " + (top.memoryMb || 0) + " MB") : "—";
+      sixth = makeTile(t("高占用进程"), "", "neutral", topVal, topSub, "");
+    }
+
+    var grid = el("div", { class: "grid" }, [
+      makeTile(t("显示刷新率"), dispTag, dispTagCls, dispVal, dispSub, d.refreshDropped ? "critical" : ""),
+      makeTile(t("电源供电"), pwrTag, pwrTagCls, pwrVal, pwrSub, pwrWarn ? "warning" : ""),
+      makeTile(t("音频通道"), audTag, audTagCls, audVal, audSub, a.hfpAudioActive ? "critical" : ""),
+      makeTile(t("网络与代理"), netTag, netTagCls, netVal, netSub, netWarn ? "warning" : ""),
+      makeTile(t("输入外设"), inpTag, inpTagCls, inpVal, inpSub, inp.stickDriftDetected ? "warning" : ""),
+      sixth
+    ]);
+    root.appendChild(grid);
+
+    var shownIssues = issues.slice(0, 4);
+    if (shownIssues.length > 0) {
+      var list = el("div", { class: "issues" });
+      for (var i = 0; i < shownIssues.length; i++) {
+        var it = shownIssues[i];
+        var sev = it.severity || "info";
+        var rowChildren = [
+          el("span", { class: "issue-dot" }),
+          el("span", { class: "issue-text", text: it.summary || it.code || "" })
+        ];
+        if (it.code === "DISPLAY_REFRESH_DROPPED" || (it.fixable && it.actionHint === "rig-check.restore_max_refresh")) {
+          rowChildren.push(el("button", {
+            type: "button",
+            class: "btn primary",
+            disabled: busy,
+            text: busy ? t("正在恢复…") : t("一键恢复最高刷新率"),
+            onclick: function () { runRestoreRefresh(); }
+          }));
+        }
+        list.appendChild(el("div", { class: "issue " + sev }, rowChildren));
+      }
+      root.appendChild(list);
+    }
+
+    if (statusMsg) {
+      root.appendChild(el("div", { class: "status-msg " + statusMsg.cls, text: statusMsg.text }));
+    }
+
+    reportSize();
+  }
+
+  function extractSnapshot(params) {
+    if (!params || typeof params !== "object") return null;
+    var sc = params.structuredContent || params.data || params;
+    if (sc && typeof sc === "object" && (typeof sc.healthScore === "number" || sc.display || sc.network)) {
+      return sc;
+    }
+    return null;
+  }
+
+  function runInspect() {
+    if (busy) return;
+    busy = true;
+    statusMsg = null;
+    render();
+    callTool("rig-check.inspect", {}).then(function (res) {
+      var next = extractSnapshot(res);
+      if (next) snapshot = next;
+    }).catch(function (err) {
+      statusMsg = { cls: "err", text: err && err.message ? err.message : String(err) };
+    }).finally(function () {
+      busy = false;
+      render();
+    });
+  }
+
+  function runRestoreRefresh() {
+    if (busy) return;
+    busy = true;
+    statusMsg = null;
+    render();
+    callTool("rig-check.restore_max_refresh", { dryRun: false }).then(function (res) {
+      var sc = res && res.structuredContent;
+      statusMsg = { cls: "ok", text: (sc && sc.message) || t("已恢复最高刷新率") };
+      return callTool("rig-check.inspect", {});
+    }).then(function (res) {
+      var next = extractSnapshot(res);
+      if (next) snapshot = next;
+    }).catch(function (err) {
+      statusMsg = { cls: "err", text: err && err.message ? err.message : String(err) };
+    }).finally(function () {
+      busy = false;
+      render();
+    });
+  }
+
+  var gotResult = false;
+  var waitTimer = null;
+  var handlers = {
+    "ui/notifications/tool-result": function (params) {
+      var next = extractSnapshot(params);
+      if (next) {
+        snapshot = next;
+        gotResult = true;
+        clearTimeout(waitTimer);
+        render();
+      }
+    },
+    "ui/notifications/host-context-changed": function (params) {
+      applyContext(params);
+      render();
+    },
+    "ui/resource-teardown": function () { return {}; }
+  };
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.reject(new Error(m.error.message || "error"));
+      else p.resolve(m.result);
+      return;
+    }
+    if (typeof m.method !== "string") return;
+    var h = handlers[m.method];
+    var out = h ? h(m.params || {}) : undefined;
+    if (m.id !== undefined) {
+      if (h || m.method === "ping") respond(m.id, out || {});
+      else sendMsg({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  if (typeof ResizeObserver === "function") new ResizeObserver(reportSize).observe(document.body);
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL,
+    appInfo: { name: "kotone-plugin-rig-check-report", version: VERSION },
+    appCapabilities: { availableDisplayModes: ["inline"] }
+  }, 10000).then(function (init) {
+    applyContext(init && init.hostContext);
+    notify("ui/notifications/initialized", {});
+    render();
+    if (!gotResult) {
+      waitTimer = setTimeout(function () {
+        if (!gotResult && !snapshot) runInspect();
+      }, 1200);
+    }
+  }).catch(function () {
+    render();
+  });
+})();
+</script>
+</body>
+</html>

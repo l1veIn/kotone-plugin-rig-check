@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>崩溃与掉驱动取证</title>
+<style>
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --bg2: var(--color-background-secondary, #f5f6f8);
+  --bg3: var(--color-background-tertiary, #e9ecf1);
+  --text: var(--color-text-primary, #14171f);
+  --muted: var(--color-text-secondary, #5d6575);
+  --faint: var(--color-text-tertiary, #8890a0);
+  --border: var(--color-border-primary, #e2e6ed);
+  --ok: var(--color-text-success, #16864a);
+  --ok-bg: rgba(22, 134, 74, 0.11);
+  --warn: #b46900;
+  --warn-bg: rgba(217, 130, 0, 0.13);
+  --danger: var(--color-text-danger, #c6342a);
+  --danger-bg: rgba(198, 52, 42, 0.12);
+  --font: var(--font-sans, system-ui, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--color-background-primary, #171a21);
+  --bg2: var(--color-background-secondary, #20242d);
+  --bg3: var(--color-background-tertiary, #2a2f3b);
+  --text: var(--color-text-primary, #eef1f6);
+  --muted: var(--color-text-secondary, #a2aab8);
+  --faint: var(--color-text-tertiary, #778091);
+  --border: var(--color-border-primary, #2f3543);
+  --ok: var(--color-text-success, #4fd18b);
+  --ok-bg: rgba(79, 209, 139, 0.14);
+  --warn: #f4b740;
+  --warn-bg: rgba(244, 183, 64, 0.15);
+  --danger: var(--color-text-danger, #ff786b);
+  --danger-bg: rgba(255, 120, 107, 0.15);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--font);
+  overflow: hidden;
+}
+body { padding: 12px 14px 14px; }
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.title { font-size: 14px; font-weight: 600; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.danger { background: var(--danger-bg); color: var(--danger); }
+.pill.neutral { background: var(--bg2); color: var(--muted); }
+.spacer { flex: 1; }
+.btn {
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font: 12px/1.3 var(--font);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: var(--bg3); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.list { display: flex; flex-direction: column; gap: 7px; }
+.item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.kind {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.kind.app_crash { background: var(--danger-bg); color: var(--danger); }
+.kind.gpu_tdr { background: var(--warn-bg); color: var(--warn); }
+.kind.oom { background: var(--danger-bg); color: var(--danger); }
+.proc { font-weight: 600; font-size: 12px; }
+.mod { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.time { font-size: 11px; color: var(--faint); margin-left: auto; font-variant-numeric: tabular-nums; }
+.summary { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.empty {
+  padding: 14px 10px;
+  border-radius: 9px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="i18n-en" type="application/json">{{EN_MESSAGES}}</script>
+<script>
+"use strict";
+(function () {
+  var VERSION = "{{VERSION}}";
+  var PROTOCOL = "2026-01-26";
+  var lang = "zh";
+  var nextId = 1;
+  var pending = {};
+  var root = document.getElementById("app");
+  var report = null;
+  var busy = false;
+
+  var EN = {
+    "崩溃与掉驱动取证": "Crash & Driver Forensics",
+    "零异常": "Clean",
+    "重新扫描": "Rescan",
+    "扫描中…": "Scanning…",
+    "应用崩溃": "App Crash",
+    "显卡掉驱动": "GPU TDR",
+    "内存耗尽": "OOM",
+    "近期未发现应用崩溃、显卡掉驱动或内存耗尽记录。": "No app crash, GPU TDR, or OOM events found in this window.",
+    "正在读取崩溃日志…": "Loading crash forensics…"
+  };
+
+  function t(s) { return lang === "en" && EN[s] ? EN[s] : s; }
+  function sendMsg(msg) { window.parent.postMessage(msg, "*"); }
+  function notify(method, params) { sendMsg({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function respond(id, result) { sendMsg({ jsonrpc: "2.0", id: id, result: result }); }
+  function request(method, params, timeoutMs) {
+    var id = nextId++;
+    sendMsg({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (resolve, reject) {
+      pending[id] = { resolve: resolve, reject: reject };
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error("timeout")); }
+      }, timeoutMs || 15000);
+    });
+  }
+
+  function reportSize() {
+    var h = Math.ceil(document.body.getBoundingClientRect().height);
+    var w = Math.ceil(document.documentElement.scrollWidth);
+    if (h > 0) notify("ui/notifications/size-changed", { width: w, height: h });
+  }
+
+  function applyContext(patch) {
+    if (!patch) return;
+    var html = document.documentElement;
+    if (patch.theme === "dark" || patch.theme === "light") {
+      html.dataset.theme = patch.theme;
+      html.style.colorScheme = patch.theme;
+    }
+    var vars = patch.styles && patch.styles.variables;
+    if (vars) for (var k in vars) if (vars[k]) html.style.setProperty(k, vars[k]);
+    if (patch.locale) lang = /^en\b/i.test(patch.locale) ? "en" : "zh";
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (k === "text") node.textContent = attrs[k];
+        else if (k === "class") node.className = attrs[k];
+        else if (k === "onclick") node.addEventListener("click", attrs[k]);
+        else if (k === "disabled") node.disabled = !!attrs[k];
+        else if (attrs[k] !== undefined && attrs[k] !== null) node.setAttribute(k, String(attrs[k]));
+      }
+    }
+    if (children) for (var i = 0; i < children.length; i++) if (children[i]) node.appendChild(children[i]);
+    return node;
+  }
+
+  function kindLabel(kind, eventId) {
+    var base = kind === "gpu_tdr" ? t("显卡掉驱动") : kind === "oom" ? t("内存耗尽") : t("应用崩溃");
+    return eventId ? (base + " " + eventId) : base;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString(lang === "en" ? "en-US" : "zh-CN", {
+      hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+    });
+  }
+
+  function render() {
+    root.textContent = "";
+    if (!report) {
+      root.appendChild(el("div", { class: "summary", text: t("正在读取崩溃日志…") }));
+      reportSize();
+      return;
+    }
+    var events = Array.isArray(report.events) ? report.events : [];
+    var hours = report.hours || 24;
+    var countText = events.length === 0 ? t("零异常") : (lang === "en" ? events.length + " event(s)" : "发现 " + events.length + " 条");
+    root.appendChild(el("div", { class: "head" }, [
+      el("span", { class: "title", text: t("崩溃与掉驱动取证") }),
+      el("span", { class: "pill neutral", text: lang === "en" ? "Last " + hours + "h" : "近 " + hours + " 小时" }),
+      el("span", { class: "pill " + (events.length === 0 ? "ok" : "danger"), text: countText }),
+      el("span", { class: "spacer" }),
+      el("button", {
+        type: "button",
+        class: "btn",
+        disabled: busy,
+        text: busy ? t("扫描中…") : t("重新扫描"),
+        onclick: function () { runScan(hours); }
+      })
+    ]));
+
+    if (events.length === 0) {
+      root.appendChild(el("div", { class: "empty", text: t("近期未发现应用崩溃、显卡掉驱动或内存耗尽记录。") }));
+    } else {
+      var list = el("div", { class: "list" });
+      var shown = events.slice(0, 6);
+      for (var i = 0; i < shown.length; i++) {
+        var ev = shown[i];
+        var kind = ev.kind || "app_crash";
+        list.appendChild(el("div", { class: "item" }, [
+          el("div", { class: "item-top" }, [
+            el("span", { class: "kind " + kind, text: kindLabel(kind, ev.eventId) }),
+            el("span", { class: "proc", text: ev.processName || ev.provider || "Unknown" }),
+            ev.moduleName ? el("span", { class: "mod", text: ev.moduleName + (ev.exceptionCode ? " (" + ev.exceptionCode + ")" : "") }) : null,
+            el("span", { class: "time", text: fmtTime(ev.timestamp) })
+          ]),
+          el("div", { class: "summary", text: ev.summary || "" })
+        ]));
+      }
+      root.appendChild(list);
+    }
+    reportSize();
+  }
+
+  function extractReport(params) {
+    if (!params || typeof params !== "object") return null;
+    var sc = params.structuredContent || params.data || params;
+    if (sc && typeof sc === "object" && Array.isArray(sc.events)) return sc;
+    return null;
+  }
+
+  function runScan(hours) {
+    if (busy) return;
+    busy = true;
+    render();
+    request("tools/call", { name: "rig-check.crash_report", arguments: { hours: hours || 24 } }).then(function (res) {
+      var next = extractReport(res);
+      if (next) report = next;
+    }).finally(function () {
+      busy = false;
+      render();
+    });
+  }
+
+  var gotResult = false;
+  var waitTimer = null;
+  var handlers = {
+    "ui/notifications/tool-result": function (params) {
+      var next = extractReport(params);
+      if (next) {
+        report = next;
+        gotResult = true;
+        clearTimeout(waitTimer);
+        render();
+      }
+    },
+    "ui/notifications/host-context-changed": function (params) {
+      applyContext(params);
+      render();
+    },
+    "ui/resource-teardown": function () { return {}; }
+  };
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.reject(new Error(m.error.message || "error"));
+      else p.resolve(m.result);
+      return;
+    }
+    if (typeof m.method !== "string") return;
+    var h = handlers[m.method];
+    var out = h ? h(m.params || {}) : undefined;
+    if (m.id !== undefined) {
+      if (h || m.method === "ping") respond(m.id, out || {});
+      else sendMsg({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  if (typeof ResizeObserver === "function") new ResizeObserver(reportSize).observe(document.body);
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL,
+    appInfo: { name: "kotone-plugin-rig-check-crash", version: VERSION },
+    appCapabilities: { availableDisplayModes: ["inline"] }
+  }, 10000).then(function (init) {
+    applyContext(init && init.hostContext);
+    notify("ui/notifications/initialized", {});
+    render();
+    if (!gotResult) {
+      waitTimer = setTimeout(function () {
+        if (!gotResult && !report) runScan(24);
+      }, 1200);
+    }
+  }).catch(function () {
+    render();
+  });
+})();
+</script>
+</body>
+</html>

@@ -431,12 +431,29 @@ async fn e2e_mcp_rig_check_workflow_and_ui() {
         "expected rig-check.issue_detected for DISPLAY_REFRESH_DROPPED"
     );
 
-    // 3. tools/list & resources/read ui://rig-check/home
+    // 3. tools/list & resources/read ui://rig-check/home + report/crash cards
     out_tx
         .send(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }))
         .unwrap();
     let tools_resp = recv_rpc(&mut rpc_rx, 2).await;
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 6);
+    let listed_tools = tools_resp["result"]["tools"].as_array().unwrap();
+    assert_eq!(listed_tools.len(), 6);
+    let inspect_tool = listed_tools
+        .iter()
+        .find(|t| t["name"] == "rig-check.inspect")
+        .unwrap();
+    assert_eq!(
+        inspect_tool["_meta"]["ui"]["resourceUri"],
+        manifest::REPORT_CARD_URI
+    );
+    let crash_tool = listed_tools
+        .iter()
+        .find(|t| t["name"] == "rig-check.crash_report")
+        .unwrap();
+    assert_eq!(
+        crash_tool["_meta"]["ui"]["resourceUri"],
+        manifest::CRASH_CARD_URI
+    );
 
     out_tx
         .send(json!({
@@ -451,6 +468,36 @@ async fn e2e_mcp_rig_check_workflow_and_ui() {
     assert!(html.contains("rig-check.inspect"));
     assert!(html.contains("ui/open-link"));
     assert!(html.contains("Rig Check"));
+
+    out_tx
+        .send(json!({
+            "jsonrpc": "2.0",
+            "id": 31,
+            "method": "resources/read",
+            "params": { "uri": manifest::REPORT_CARD_URI }
+        }))
+        .unwrap();
+    let report_card_resp = recv_rpc(&mut rpc_rx, 31).await;
+    let report_html = report_card_resp["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap();
+    assert!(report_html.contains("ui/notifications/tool-result"));
+    assert!(report_html.contains("rig-check.restore_max_refresh"));
+
+    out_tx
+        .send(json!({
+            "jsonrpc": "2.0",
+            "id": 32,
+            "method": "resources/read",
+            "params": { "uri": manifest::CRASH_CARD_URI }
+        }))
+        .unwrap();
+    let crash_card_resp = recv_rpc(&mut rpc_rx, 32).await;
+    let crash_html = crash_card_resp["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap();
+    assert!(crash_html.contains("ui/notifications/tool-result"));
+    assert!(crash_html.contains("rig-check.crash_report"));
 
     // 4. rig-check.inspect
     out_tx
